@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA — Painel administrativo</title>
+<style>
+:root{--bg:#070d1d;--panel:#101b32;--panel2:#142440;--cyan:#35d9ef;--purple:#9b7cff;--text:#eef5ff;--muted:#a9b8d2;--green:#35d08a;--red:#ff647c;--line:#294064}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#14254a 0,#070d1d 55%);color:var(--text);font:15px system-ui,Arial,sans-serif;min-height:100vh}
+main{width:min(1100px,94%);margin:28px auto 50px}
+.brand{text-align:center;margin:24px 0 28px}
+.brand h1{font-size:clamp(2rem,8vw,3.5rem);letter-spacing:.18em;margin:0;color:var(--cyan)}
+.brand p{color:var(--muted);letter-spacing:.16em;margin:5px 0}
+.panel{background:linear-gradient(145deg,#12203a,#0d172b);border:1px solid var(--line);border-radius:20px;padding:clamp(17px,4vw,28px);box-shadow:0 18px 50px #0006;margin-bottom:18px}
+h2{margin:0 0 15px}
+label{display:block;color:var(--muted);margin:13px 0 6px}
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid #385276;background:#091326;color:white;font:inherit}
+button{border:0;border-radius:11px;padding:12px 17px;font:700 14px system-ui;cursor:pointer;background:linear-gradient(90deg,var(--cyan),#8a8cff);color:#061020;margin:8px 7px 0 0}
+button.secondary{background:#243653;color:white;border:1px solid #385276}
+button.danger{background:#552638;color:#fff;border:1px solid #8b3c57}
+button:disabled{opacity:.5;cursor:not-allowed}
+.field{position:relative}
+.field input{padding-right:58px}
+.eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);margin:0;padding:8px 10px;background:#243653;color:#fff;border:1px solid #385276}
+.note{color:var(--muted);font-size:13px;line-height:1.5}
+.error{color:#ff91a2;margin-top:10px}
+.success{color:var(--green);margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.metric{background:#0a1529;border:1px solid #2b4265;border-radius:15px;padding:16px}
+.metric small{color:var(--muted)}
+.metric strong{display:block;font-size:1.8rem;color:var(--cyan);margin-top:5px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #2b4265;vertical-align:top}
+th{color:var(--cyan);font-size:13px}
+.empty{color:var(--muted);padding:16px 0}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:25px}
+@media(max-width:550px){button{width:100%;margin-right:0}.eye{width:auto}}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><h1>NEXORA</h1><p>LEARN • EVOLVE • EXCEL</p><div class="note">PAINEL ADMINISTRATIVO</div></header>
+
+  <section class="panel" id="loginPanel">
+    <h2 id="loginTitle">Acesso administrativo</h2>
+    <p class="note" id="loginHelp">Entre com sua senha administrativa. Se for seu primeiro acesso neste navegador, crie uma senha.</p>
+    <form id="authForm">
+      <label for="adminPassword" id="passwordLabel">Senha administrativa</label>
+      <div class="field">
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha" required minlength="4">
+        <button class="eye" type="button" id="togglePassword" aria-label="Mostrar senha" title="Mostrar senha">◉</button>
+      </div>
+      <div id="confirmWrap" class="hidden">
+        <label for="confirmPassword">Confirme a senha</label>
+        <div class="field">
+          <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Digite novamente">
+          <button class="eye" type="button" id="toggleConfirm" aria-label="Mostrar confirmação" title="Mostrar senha">◉</button>
+        </div>
+      </div>
+      <button type="submit" id="authButton">Entrar</button>
+      <div id="authMessage" role="status"></div>
+    </form>
+    <p class="note">A senha é armazenada neste navegador. Esta versão é local e não sincroniza dados entre dispositivos.</p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel topline">
+      <div><h2 style="margin-bottom:4px">Visão geral</h2><div class="note">Dados salvos neste navegador</div></div>
+      <button class="secondary" id="logoutBtn">Sair</button>
+    </div>
+    <div class="grid" style="margin-bottom:18px">
+      <div class="metric"><small>Acessos registrados</small><strong id="accessCount">0</strong></div>
+      <div class="metric"><small>Questionários concluídos</small><strong id="resultCount">0</strong></div>
+      <div class="metric"><small>Média de aproveitamento</small><strong id="average">0%</strong></div>
+      <div class="metric"><small>Melhor resultado</small><strong id="best">0%</strong></div>
+    </div>
+    <section class="panel">
+      <div class="topline"><h2>Participantes — acessos</h2><button class="secondary" id="refreshBtn">Atualizar</button></div>
+      <div class="tablewrap" id="accessTable"></div>
+    </section>
+    <section class="panel">
+      <h2>Resultados dos questionários</h2>
+      <div class="tablewrap" id="resultTable"></div>
+    </section>
+    <section class="panel">
+      <h2>Gerenciar dados</h2>
+      <p class="note">Exporte uma cópia dos registros ou importe um backup JSON. A limpeza é permanente neste navegador.</p>
+      <button id="exportBtn">Exportar backup JSON</button>
+      <label for="importFile">Importar backup JSON</label><input type="file" id="importFile" accept="application/json,.json">
+      <button class="danger" id="clearBtn">Apagar registros locais</button>
+      <div id="dataMessage" class="note" role="status"></div>
+    </section>
+  </section>
+  <footer>NEXORA • Boa sorte!!!</footer>
+</main>
+<script>
+const CREDENTIAL_KEY='nexora_admin_credentials_v1';
+const ACCESS_KEY='nexora_accesses';
+const RESULTS_KEY='nexora_results';
+const $=id=>document.getElementById(id);
+const read=(key)=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch{return []}};
+const hash=async value=>{
+  if(window.crypto && crypto.subtle){
+    const bytes=new TextEncoder().encode(value);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  return 'local-'+btoa(unescape(encodeURIComponent(value)));
+};
+function toggle(inputId,buttonId){
+  const input=$(inputId),btn=$(buttonId),show=input.type==='password';
+  input.type=show?'text':'password';
+  btn.textContent=show?'◎':'◉';
+  btn.title=show?'Ocultar senha':'Mostrar senha';
+  btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');
+}
+$('togglePassword').addEventListener('click',()=>toggle('adminPassword','togglePassword'));
+$('toggleConfirm').addEventListener('click',()=>toggle('confirmPassword','toggleConfirm'));
+function setupMode(){
+  const exists=!!localStorage.getItem(CREDENTIAL_KEY);
+  $('confirmWrap').classList.toggle('hidden',exists);
+  $('loginTitle').textContent=exists?'Acesso administrativo':'Criar senha administrativa';
+  $('loginHelp').textContent=exists?'Entre com sua senha administrativa.':'Defina uma senha para proteger o painel neste navegador.';
+  $('passwordLabel').textContent=exists?'Senha administrativa':'Nova senha administrativa';
+  $('adminPassword').autocomplete=exists?'current-password':'new-password';
+  $('authButton').textContent=exists?'Entrar':'Salvar senha e entrar';
+}
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pass=$('adminPassword').value;
+  $('authMessage').className='error';$('authMessage').textContent='';
+  if(pass.length<4){$('authMessage').textContent='A senha deve ter pelo menos 4 caracteres.';return}
+  const saved=localStorage.getItem(CREDENTIAL_KEY);
+  if(!saved){
+    if(pass!==$('confirmPassword').value){$('authMessage').textContent='As senhas não coincidem.';return}
+    localStorage.setItem(CREDENTIAL_KEY,await hash(pass));
+    $('authMessage').className='success';$('authMessage').textContent='Senha criada. Painel liberado.';
+    showDashboard();
+  }else{
+    const expected= saved.startsWith('{') ? (JSON.parse(saved).hash||'') : saved;
+    if(await hash(pass)!==expected){$('authMessage').textContent='Senha incorreta.';return}
+    showDashboard();
+  }
+});
+function esc(v){return String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function table(headers,rows){
+  if(!rows.length)return '<div class="empty">Nenhum registro encontrado neste navegador.</div>';
+  return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function render(){
+  const accesses=read(ACCESS_KEY),results=read(RESULTS_KEY);
+  $('accessCount').textContent=accesses.length;
+  $('resultCount').textContent=results.length;
+  const percentages=results.map(r=>Number(r.percentage)||0);
+  $('average').textContent=(percentages.length?Math.round(percentages.reduce((a,b)=>a+b,0)/percentages.length):0)+'%';
+  $('best').textContent=(percentages.length?Math.max(...percentages):0)+'%';
+  $('accessTable').innerHTML=table(['Nome','Cidade','País','Data/hora'],accesses.slice().reverse().map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+esc(a.city)+'</td><td>'+esc(a.country)+'</td><td>'+esc(a.date)+'</td></tr>'));
+  $('resultTable').innerHTML=table(['Participante','Cidade','País','Tema','Nível','Acertos','Total','Percentual','Data/hora'],results.slice().reverse().map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.city)+'</td><td>'+esc(r.country)+'</td><td>'+esc(r.category)+'</td><td>'+esc(r.level)+'</td><td>'+esc(r.correct)+'</td><td>'+esc(r.total)+'</td><td>'+esc(r.percentage)+'%</td><td>'+esc(r.date)+'</td></tr>'));
+}
+function showDashboard(){$('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');render()}
+$('logoutBtn').onclick=()=>{ $('dashboard').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('adminPassword').value='';$('confirmPassword').value='';setupMode(); };
+$('refreshBtn').onclick=render;
+$('exportBtn').onclick=()=>{
+ const data={accesses:read(ACCESS_KEY),results:read(RESULTS_KEY),exportedAt:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('importFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(!Array.isArray(data.accesses)||!Array.isArray(data.results))throw Error('Formato inválido');
+ localStorage.setItem(ACCESS_KEY,JSON.stringify(data.accesses));localStorage.setItem(RESULTS_KEY,JSON.stringify(data.results));$('dataMessage').textContent='Backup importado com sucesso.';render();
+ }catch(err){$('dataMessage').textContent='Não foi possível importar: arquivo inválido.'}
+ e.target.value='';
+});
+$('clearBtn').onclick=()=>{
+ if(confirm('Tem certeza de que deseja apagar todos os acessos e resultados deste navegador? Esta ação não pode ser desfeita.')){
+ localStorage.removeItem(ACCESS_KEY);localStorage.removeItem(RESULTS_KEY);$('dataMessage').textContent='Registros locais apagados.';render();
+ }
+};
+setupMode();
+</script>
+</body>
+</html>
